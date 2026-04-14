@@ -30,12 +30,18 @@ export function Navbar() {
   const location = useLocation();
   const { user, profile, signOut } = useAuth();
 
-  const navItems = [
-    { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    { name: "Jobs", href: "/jobs", icon: Briefcase },
-    { name: "Recruiter", href: "/recruiter", icon: Users }, // ✅ added
-    { name: "Profile", href: "/profile", icon: User },
-  ];
+  const navItems =
+  profile?.role === "recruiter"
+    ? [
+        { name: "Dashboard", href: "/recruiter", icon: LayoutDashboard },
+        { name: "Applicants", href: "/applicants", icon: Users },
+        { name: "Profile", href: "/profile", icon: User },
+      ]
+    : [
+        { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+        { name: "Jobs", href: "/jobs", icon: Briefcase },
+        { name: "Profile", href: "/profile", icon: User },
+      ];
 
   const initials =
     profile?.full_name

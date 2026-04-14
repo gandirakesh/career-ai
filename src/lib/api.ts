@@ -1,6 +1,5 @@
 let tokenStore: string | null = null;
 
-// ---------------- TOKEN ----------------
 export function setToken(token: string | null) {
   tokenStore = token;
 
@@ -8,23 +7,12 @@ export function setToken(token: string | null) {
   else localStorage.removeItem("token");
 }
 
-export function getToken(): string | null {
+export function getToken() {
   return tokenStore || localStorage.getItem("token");
 }
 
-// ---------------- BASE URL ----------------
-function getBaseUrl() {
-  return "http://localhost:8080";
-}
-
-// ---------------- API ----------------
-export async function api<T>(
-  path: string,
-  opts: { method?: string; body?: unknown; auth?: boolean } = {}
-): Promise<T> {
-  const url = `${getBaseUrl()}${path.startsWith("/") ? path : `/${path}`}`;
-
-  const headers: Record<string, string> = {
+export async function api(path: string, opts: any = {}) {
+  const headers: any = {
     "Content-Type": "application/json",
   };
 
@@ -33,18 +21,15 @@ export async function api<T>(
     if (token) headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(url, {
-    method: opts.method || (opts.body ? "POST" : "GET"),
+  const res = await fetch(`http://localhost:8080${path}`, {
+    method: opts.method || "GET",
     headers,
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
 
-  const json = await res.json().catch(() => ({}));
+  const json = await res.json();
 
-  if (!res.ok) {
-    throw new Error(json?.error || "API Error");
-  }
+  if (!res.ok) throw new Error(json.error);
 
-  // 🔥 MAIN FIX → RETURN ONLY DATA
-  return json.data ?? json;
+  return json;
 }

@@ -7,12 +7,7 @@ import { signToken, authMiddleware } from "../lib/auth.js";
 import { OAuth2Client } from "google-auth-library";
 
 const router = Router();
-
-console.log("🔥 GOOGLE CLIENT ID:", process.env.GOOGLE_CLIENT_ID);
-
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
-
-
 
 // ================= SIGNUP =================
 router.post("/signup", async (req, res) => {
@@ -53,18 +48,15 @@ router.post("/signup", async (req, res) => {
       include: { profile: true },
     });
 
-    return res.status(201).json({
-      user,
-      profile: user.profile,
-    });
+    const token = signToken({ sub: user.id, email: user.email });
+
+    res.json({ token, user, profile: user.profile });
 
   } catch (err) {
-    console.error("SIGNUP ERROR:", err);
-    return res.status(500).json({ error: "Signup failed" });
+    console.error(err);
+    res.status(500).json({ error: "Signup failed" });
   }
 });
-
-
 
 // ================= LOGIN =================
 router.post("/login", async (req, res) => {
@@ -73,48 +65,40 @@ router.post("/login", async (req, res) => {
 
     const user = await db.user.findUnique({
       where: { email },
+      include: { profile: true },
     });
 
-    if (!user) {
-      return res.status(401).json({ error: "Invalid credentials" });
-    }
+    if (!user) return res.status(401).json({ error: "User not found" });
+    if (!user.password) return res.status(401).json({ error: "Use Google login" });
 
     const valid = bcrypt.compareSync(password, user.password);
-    if (!valid) {
-      return res.status(401).json({ error: "Invalid credentials" });
+    if (!valid) return res.status(401).json({ error: "Wrong password" });
+
+    // 🔥 ENSURE PROFILE EXISTS
+    if (!user.profile) {
+      user.profile = await db.profile.create({
+        data: {
+          id: randomUUID(),
+          userId: user.id,
+          full_name: "User",
+          role: user.role || "job_seeker",
+        },
+      });
     }
 
-    const profile = await db.profile.findUnique({
-      where: { userId: user.id },
-    });
+    const token = signToken({ sub: user.id, email: user.email });
 
-    const token = signToken({
-      sub: user.id,
-      email: user.email,
-    });
-
-    return res.json({
-      token,
-      user,
-      profile,
-    });
+    res.json({ token, user, profile: user.profile });
 
   } catch (err) {
-    console.error("LOGIN ERROR:", err);
-    return res.status(500).json({ error: "Login failed" });
+    res.status(500).json({ error: "Login failed" });
   }
 });
 
-
-
-// ================= GOOGLE LOGIN =================
+// ================= GOOGLE =================
 router.post("/google", async (req, res) => {
   try {
     const { credential } = req.body;
-
-    if (!credential) {
-      return res.status(400).json({ error: "Missing credential" });
-    }
 
     const ticket = await client.verifyIdToken({
       idToken: credential,
@@ -122,16 +106,14 @@ router.post("/google", async (req, res) => {
     });
 
     const payload = ticket.getPayload();
-
     const email = payload.email;
-    const name = payload.name;
+    const name = payload.name || "User";
 
     let user = await db.user.findUnique({
       where: { email },
       include: { profile: true },
     });
 
-    // CREATE USER IF NOT EXISTS
     if (!user) {
       user = await db.user.create({
         data: {
@@ -151,51 +133,36 @@ router.post("/google", async (req, res) => {
       });
     }
 
-    const token = signToken({
-      sub: user.id,
-      email: user.email,
-    });
-
-    return res.json({
-      token,
-      user,
-      profile: user.profile,
-    });
-
-  } catch (err) {
-    console.error("GOOGLE ERROR:", err);
-    return res.status(500).json({ error: "Google login failed" });
-  }
-});
-
-
-
-// ================= GET CURRENT USER =================
-router.get("/me", authMiddleware, async (req, res) => {
-  try {
-    const user = await db.user.findUnique({
-      where: { id: req.auth.sub },
-    });
-
-    if (!user) {
-      return res.status(404).json({ error: "User not found" });
+    if (!user.profile) {
+      user.profile = await db.profile.create({
+        data: {
+          id: randomUUID(),
+          userId: user.id,
+          full_name: name,
+          role: "job_seeker",
+        },
+      });
     }
 
-    const profile = await db.profile.findUnique({
-      where: { userId: user.id },
-    });
+    const token = signToken({ sub: user.id, email: user.email });
 
-    return res.json({
-      user,
-      profile,
-    });
+    res.json({ token, user, profile: user.profile });
 
-  } catch (err) {
-    console.error("ME ERROR:", err);
-    return res.status(500).json({ error: "Failed to fetch user" });
+  } catch {
+    res.status(500).json({ error: "Google login failed" });
   }
 });
 
+// ================= ME =================
+router.get("/me", authMiddleware, async (req, res) => {
+  const user = await db.user.findUnique({
+    where: { id: req.auth.sub },
+    include: { profile: true },
+  });
 
+  if (!user) return res.status(404).json({ error: "User not found" });
+
+  res.json({ user, profile: user.profile });
+});
 
 export default router;
