@@ -1,0 +1,73 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------- THEME VARIABLES ---------------- */
+
+:root {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --background: 9 9% 4%;
+  --foreground: 0 0% 98%;
+
+  --card: 9 9% 4%;
+  --card-foreground: 0 0% 98%;
+
+  --popover: 9 9% 4%;
+  --popover-foreground: 0 0% 98%;
+
+  --primary: 221 83% 53%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 240 5% 16%;
+  --secondary-foreground: 0 0% 98%;
+
+  --muted: 240 5% 16%;
+  --muted-foreground: 240 4% 64%;
+
+  --accent: 240 5% 16%;
+  --accent-foreground: 0 0% 98%;
+
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 98%;
+
+  --border: 240 5% 16%;
+  --input: 240 5% 16%;
+  --ring: 221 83% 53%;
+
+  --radius: 0.75rem;
+}
+
+/* ---------------- BASE ---------------- */
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+/* ---------------- SCROLLBAR ---------------- */
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: hsl(var(--background));
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--secondary));
+  border-radius: 9999px;
+  border: 2px solid hsl(var(--background));
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.3);
+}
